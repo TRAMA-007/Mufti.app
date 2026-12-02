@@ -73,6 +73,18 @@ app.post('/api/search', async (c) => {
   try {
     const analysis = await analyzeStory(story, geminiKey, model);
 
+    if (!analysis.isValidIslamicQuery || analysis.searchQueries.length === 0) {
+      const rejectedPayload: SearchResponse = {
+        analysis,
+        results: [],
+        noMatch: true,
+        outOfScope: true,
+        disclaimer: DISCLAIMER_TEXT,
+        searchedDomains: [],
+      };
+      return c.json(rejectedPayload);
+    }
+
     const rawResults = await searchAllowlistedFatwas(
       analysis.searchQueries,
       selectedSources,

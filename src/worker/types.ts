@@ -20,6 +20,8 @@ export interface StoryAnalysis {
   detectedLanguage: string;
   languageName: string;
   isRtl: boolean;
+  isValidIslamicQuery: boolean;
+  rejectionReason: string | null;
   topicSummary: string;
   isSensitivePersonalCase: boolean;
   sensitivityReason: string | null;
@@ -47,6 +49,7 @@ export interface SearchResponse {
   analysis: StoryAnalysis;
   results: FatwaMatch[];
   noMatch: boolean;
+  outOfScope?: boolean;
   disclaimer: string;
   searchedDomains: string[];
 }

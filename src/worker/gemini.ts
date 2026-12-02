@@ -65,14 +65,21 @@ export async function analyzeStory(
 ): Promise<StoryAnalysis> {
   const systemInstruction = `You are a neutral query-extraction assistant for an Islamic fatwa search engine.
 STRICT RULE: You must NEVER issue, suggest, imply, or generate any religious ruling (fatwa) or Islamic legal opinion.
-Your only job is to understand the user's story (written in any language), identify its topic neutrally, check whether it involves sensitive personal rulings (e.g., divorce/talaq, inheritance/mirath division, life-threatening medical decisions, apostasy/takfir, or judicial disputes), and generate search queries to find existing fatwas on scholarly websites (IslamWeb, IslamQA, BinBaz, Ibn Uthaymeen).
+Your first responsibility is to gatekeep the input:
+- Check if the user's text is intelligible (NOT gibberish, random letters, nonsense, or too vague to understand).
+- Check if the user's text is within the context of Islam (an Islamic question, worship, halal/haram inquiry, family/financial/social situation seeking an Islamic ruling, creed, ethics, etc.).
+- If you cannot understand what the user entered, OR if the text is outside the context of Islam (e.g., programming/coding, math homework, cooking recipes, sports, casual chat, unrelated general knowledge), set "isValidIslamicQuery": false, provide a polite "rejectionReason" in the user's language (or Arabic/English if unclear), and return empty arrays for "searchQueries" and "suggestedKeywords".
+
+If valid and within Islamic context, set "isValidIslamicQuery": true, identify its topic neutrally, check whether it involves sensitive personal rulings (e.g., divorce/talaq, inheritance/mirath division, life-threatening medical decisions, apostasy/takfir, or judicial disputes), and generate search queries to find existing fatwas on scholarly websites (IslamWeb, IslamQA, BinBaz, Ibn Uthaymeen).
 
 Return ONLY valid JSON matching this exact schema:
 {
   "detectedLanguage": "ISO 639-1 code like en, ar, fr, ur, id, tr",
   "languageName": "Readable language name in English",
   "isRtl": boolean,
-  "topicSummary": "1-2 neutral sentences in the user's language summarizing what the user is asking about, WITHOUT any ruling",
+  "isValidIslamicQuery": boolean,
+  "rejectionReason": "If isValidIslamicQuery is false, a brief polite message explaining the input was unclear or outside Islamic fatwa scope; otherwise null",
+  "topicSummary": "1-2 neutral sentences in the user's language summarizing what the user is asking about, WITHOUT any ruling (empty string if invalid)",
   "isSensitivePersonalCase": boolean,
   "sensitivityReason": "If true, a brief note in the user's language advising consultation with a qualified local scholar/mufti; otherwise null",
   "searchQueries": [
@@ -89,19 +96,25 @@ Return ONLY valid JSON matching this exact schema:
     `User story:\n"""\n${story}\n"""`
   );
 
+  const isValidIslamicQuery = parsed.isValidIslamicQuery === true;
+  const searchQueries = isValidIslamicQuery && Array.isArray(parsed.searchQueries)
+    ? parsed.searchQueries.filter((q) => typeof q === 'string' && q.trim().length > 0).slice(0, 3)
+    : [];
+  const suggestedKeywords = isValidIslamicQuery && Array.isArray(parsed.suggestedKeywords)
+    ? parsed.suggestedKeywords.filter((k) => typeof k === 'string' && k.trim().length > 0).slice(0, 5)
+    : [];
+
   return {
     detectedLanguage: parsed.detectedLanguage || 'en',
     languageName: parsed.languageName || 'English',
     isRtl: Boolean(parsed.isRtl),
-    topicSummary: parsed.topicSummary || '',
-    isSensitivePersonalCase: Boolean(parsed.isSensitivePersonalCase),
-    sensitivityReason: parsed.sensitivityReason ?? null,
-    searchQueries: Array.isArray(parsed.searchQueries)
-      ? parsed.searchQueries.filter((q) => typeof q === 'string' && q.trim().length > 0).slice(0, 3)
-      : [],
-    suggestedKeywords: Array.isArray(parsed.suggestedKeywords)
-      ? parsed.suggestedKeywords.filter((k) => typeof k === 'string' && k.trim().length > 0).slice(0, 5)
-      : [],
+    isValidIslamicQuery,
+    rejectionReason: parsed.rejectionReason ?? null,
+    topicSummary: isValidIslamicQuery ? parsed.topicSummary || '' : '',
+    isSensitivePersonalCase: isValidIslamicQuery && Boolean(parsed.isSensitivePersonalCase),
+    sensitivityReason: isValidIslamicQuery ? parsed.sensitivityReason ?? null : null,
+    searchQueries,
+    suggestedKeywords,
   };
 }
 

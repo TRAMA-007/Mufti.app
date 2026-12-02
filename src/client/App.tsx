@@ -96,6 +96,9 @@ const COPY = {
     noMatchTitle: 'لم يتم العثور على فتوى مطابقة في المصادر المحددة',
     noMatchDesc:
       'التزاماً بسياستنا الصارمة، لا يُنشئ هذا الموقع أي فتوى من تلقاء نفسه. يرجى استشارة عالم أو مفتٍ مؤهل، أو تجربة إحدى الكلمات المفتاحية المقترحة أدناه.',
+    outOfScopeTitle: 'لم يتم إجراء البحث',
+    outOfScopeDesc:
+      'يبدو أن النص المدخل غير واضح أو خارج نطاق الأسئلة الشرعية والفتاوى الإسلامية. يرجى كتابة سؤال أو مسألة شرعية واضحة للبحث عنها.',
     tryKeyword: (kw: string) => `+ جرب "${kw}"`,
     resultsHeading: (n: number) => `الفتاوى المسترجعة (${n})`,
     readFull: 'اقرأ الفتوى كاملة في المصدر',
@@ -140,6 +143,9 @@ const COPY = {
     noMatchTitle: 'No matching fatwa found on the selected sources',
     noMatchDesc:
       'In accordance with our strict policy, this tool never generates a ruling on its own. Please consult a qualified local scholar or mufti directly, or try refining your search with one of the keywords below.',
+    outOfScopeTitle: 'Search not performed',
+    outOfScopeDesc:
+      'The entered text could not be understood or appears to be outside the context of Islamic questions and fatwas. Please enter a clear Islamic question or situation.',
     tryKeyword: (kw: string) => `+ Try "${kw}"`,
     resultsHeading: (n: number) => `Retrieved Scholarly Fatwas (${n})`,
     readFull: 'Read Full Fatwa on Source',
@@ -559,6 +565,23 @@ export default function App() {
         {/* Search Results Section */}
         {response && (
           <section className="mt-6 space-y-4 sm:mt-8 sm:space-y-5">
+            {response.outOfScope ? (
+              <div
+                dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
+                className="rounded-2xl border border-[#F2B830]/45 bg-[#FFF9EB] p-6 text-center shadow-warm sm:rounded-3xl sm:p-8"
+              >
+                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F2B830]/15 text-[#9A6D08]">
+                  <Info className="h-5 w-5" />
+                </div>
+                <h2 className="text-base font-bold text-[#1F2D27] sm:text-lg">
+                  {t.outOfScopeTitle}
+                </h2>
+                <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#5C6B63] sm:text-sm">
+                  {response.analysis.rejectionReason || t.outOfScopeDesc}
+                </p>
+              </div>
+            ) : (
+              <>
             {/* Case Summary & Queries Used */}
             <div
               dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
@@ -663,6 +686,8 @@ export default function App() {
                   </p>
                 </div>
               </div>
+            )}
+              </>
             )}
           </section>
         )}
