@@ -7,10 +7,12 @@ import {
   Info,
   Languages,
   Loader2,
+  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { pickRandomSuggestions, type FatwaSuggestion } from './fatwaSuggestions';
 import type { FatwaMatch, SearchResponse, SourceId, SourceInfo } from './types';
 
 type UiLang = 'ar' | 'en';
@@ -43,24 +45,6 @@ const SOURCES: SourceInfo[] = [
     arabicName: 'الشيخ ابن عثيمين',
     domain: 'binothaimeen.net',
     description: 'Official site of Sheikh Ibn Uthaymeen',
-  },
-];
-
-const EXAMPLE_STORIES = [
-  {
-    labelAr: 'نسيان التشهد الأول في الصلاة',
-    labelEn: 'Forgot first Tashahhud (AR)',
-    text: 'كنت أصلي الظهر جماعة ونسيت التشهد الأول وقمت للركعة الثالثة مباشرة، ثم تذكرت بعد أن اعتدلت واقفاً. ماذا يجب علي أن أفعل؟',
-  },
-  {
-    labelAr: 'الإفطار في السفر بالطائرة',
-    labelEn: 'Missed fasting due to travel (EN)',
-    text: 'I was traveling by plane for 12 hours during Ramadan and felt very exhausted, so I broke my fast before sunset. Do I have to make up one day or pay expiation?',
-  },
-  {
-    labelAr: 'زكاة الذهب الملبوس',
-    labelEn: 'Zakat on gold jewelry (FR)',
-    text: 'Je possède des bijoux en or que je porte occasionnellement lors des fêtes familiales. Dois-je payer la Zakat sur cet or chaque année ?',
   },
 ];
 
@@ -108,7 +92,7 @@ const COPY = {
     sourceLangAr: 'عربي',
     sourceLangEn: 'إنجليزي',
     sourceLangOther: 'أخرى',
-    littleDisclaimerTitle: 'تنبيه شرعي مختصر:',
+    littleDisclaimerTitle: 'تنبيه شرعي:',
     littleDisclaimerText:
       'هذا الموقع أداة بحث واسترجاع فقط؛ الذكاء الاصطناعي لا يُصدر أي فتوى أو حكم شرعي. جميع الفتاوى منسوبة لمصادرها الأصلية، ويُرجى دائماً قراءة الفتوى كاملة من رابطها الأصلي واستشارة أهل العلم في المسائل الخاصة.',
   },
@@ -218,9 +202,8 @@ function FatwaCard({
             {index + 1}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-              SOURCE_BADGE_STYLES[match.sourceId]
-            }`}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${SOURCE_BADGE_STYLES[match.sourceId]
+              }`}
           >
             <BookOpen className="h-3 w-3" />
             {match.sourceName}
@@ -230,8 +213,8 @@ function FatwaCard({
             {match.sourceLanguage === 'ar'
               ? t.sourceLangAr
               : match.sourceLanguage === 'en'
-              ? t.sourceLangEn
-              : t.sourceLangOther}
+                ? t.sourceLangEn
+                : t.sourceLangOther}
           </span>
         </div>
 
@@ -258,25 +241,22 @@ function FatwaCard({
 
       <div
         dir={sourceIsRtl ? 'rtl' : 'ltr'}
-        className={`space-y-2 rounded-xl border border-[#EFE6D2] bg-[#FBF6EA] p-3.5 sm:p-4 ${
-          sourceIsRtl ? 'font-arabic text-right' : 'text-left'
-        }`}
+        className={`space-y-2 rounded-xl border border-[#EFE6D2] bg-[#FBF6EA] p-3.5 sm:p-4 ${sourceIsRtl ? 'font-arabic text-right' : 'text-left'
+          }`}
       >
         <div className="text-[11px] font-semibold text-[#8C7B5B]">
           {t.originalText}
         </div>
         <h3
-          className={`font-semibold text-[#1F2D27] ${
-            sourceIsRtl ? 'text-lg leading-snug sm:text-xl' : 'text-sm sm:text-base'
-          }`}
+          className={`font-semibold text-[#1F2D27] ${sourceIsRtl ? 'text-lg leading-snug sm:text-xl' : 'text-sm sm:text-base'
+            }`}
         >
           {match.title}
         </h3>
         {match.snippet && (
           <p
-            className={`text-[#405148] ${
-              sourceIsRtl ? 'text-base leading-relaxed sm:text-lg' : 'text-xs leading-relaxed sm:text-sm'
-            }`}
+            className={`text-[#405148] ${sourceIsRtl ? 'text-base leading-relaxed sm:text-lg' : 'text-xs leading-relaxed sm:text-sm'
+              }`}
           >
             {match.snippet}
           </p>
@@ -318,6 +298,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<SearchResponse | null>(null);
+  const [suggestions, setSuggestions] = useState<FatwaSuggestion[]>(() =>
+    pickRandomSuggestions(3)
+  );
 
   const t = COPY[uiLang];
   const isUiRtl = uiLang === 'ar';
@@ -468,11 +451,10 @@ export default function App() {
                   type="button"
                   onClick={() => toggleSource(src.id)}
                   title={src.description}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition duration-150 sm:px-3.5 sm:py-2 ${
-                    active
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition duration-150 sm:px-3.5 sm:py-2 ${active
                       ? 'border-[#289652] bg-[#289652] text-white shadow-xs'
                       : 'border-[#EDE3CE] bg-white text-[#1F2D27] hover:border-[#289652]/40 hover:bg-[#FFFDF8]'
-                  }`}
+                    }`}
                 >
                   {active && <Check className="h-3.5 w-3.5 shrink-0" />}
                   <span>{uiLang === 'ar' ? src.arabicName : src.name}</span>
@@ -508,24 +490,34 @@ export default function App() {
               onChange={(e) => setStory(e.target.value)}
               maxLength={4000}
               placeholder={t.storyPlaceholder}
-              className={`w-full rounded-xl border border-[#E6DBC3] bg-[#FDFBF6] p-3.5 text-sm text-[#1F2D27] placeholder:text-[#96A29B] transition focus:border-[#289652] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#289652]/10 sm:rounded-2xl sm:p-4 ${
-                inputIsRtl ? 'font-arabic text-base sm:text-lg' : ''
-              }`}
+              className={`w-full rounded-xl border border-[#E6DBC3] bg-[#FDFBF6] p-3.5 text-sm text-[#1F2D27] placeholder:text-[#96A29B] transition focus:border-[#289652] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#289652]/10 sm:rounded-2xl sm:p-4 ${inputIsRtl ? 'font-arabic text-base sm:text-lg' : ''
+                }`}
             />
 
-            {/* Example Stories */}
+            {/* Example Stories (3 random from 50 popular fatwas) */}
             <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="text-xs font-semibold text-[#6B7A72]">{t.examplesLabel}</span>
-              {EXAMPLE_STORIES.map((example) => (
+              {suggestions.map((example) => (
                 <button
                   key={example.labelEn}
                   type="button"
-                  onClick={() => setStory(example.text)}
+                  onClick={() =>
+                    setStory(uiLang === 'ar' ? example.textAr : example.textEn)
+                  }
                   className="rounded-full border border-[#E8DEC7] bg-[#FAF4E6]/70 px-3 py-1 text-[11px] font-medium text-[#405148] transition hover:border-[#289652]/40 hover:bg-[#289652]/10 hover:text-[#1F7A42] sm:text-xs"
                 >
                   {uiLang === 'ar' ? example.labelAr : example.labelEn}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setSuggestions(pickRandomSuggestions(3))}
+                title={uiLang === 'ar' ? 'تغيير الأمثلة' : 'Shuffle examples'}
+                aria-label={uiLang === 'ar' ? 'تغيير الأمثلة' : 'Shuffle examples'}
+                className="inline-flex items-center justify-center rounded-full border border-[#E8DEC7] bg-white p-1.5 text-[#6B7A72] transition hover:border-[#289652]/40 hover:text-[#289652]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             {/* Submit Row */}
@@ -582,111 +574,111 @@ export default function App() {
               </div>
             ) : (
               <>
-            {/* Case Summary & Queries Used */}
-            <div
-              dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
-              className="rounded-2xl border border-[#EDE3CE] bg-white p-4 shadow-warm sm:p-5"
-            >
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#289652]">
-                  <Sparkles className="h-4 w-4 text-[#F2B830]" />
-                  <span>{t.caseUnderstood(response.analysis.languageName)}</span>
-                </div>
-                <span className="text-[11px] font-medium text-[#7D8C84]">
-                  {t.searchedLabel} {response.searchedDomains.join(', ')}
-                </span>
-              </div>
-              <p className="text-xs leading-relaxed text-[#3B4C43] sm:text-sm">
-                {response.analysis.topicSummary}
-              </p>
-
-              {response.analysis.searchQueries.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5" dir="ltr">
-                  <span className="text-[11px] font-semibold text-[#7D8C84]">
-                    {t.queriesUsed}
-                  </span>
-                  {response.analysis.searchQueries.map((q) => (
-                    <span
-                      key={q}
-                      className="rounded-lg bg-[#FAF4E6] px-2 py-0.5 text-[11px] font-medium text-[#5A4F38]"
-                    >
-                      {q}
+                {/* Case Summary & Queries Used */}
+                <div
+                  dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
+                  className="rounded-2xl border border-[#EDE3CE] bg-white p-4 shadow-warm sm:p-5"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#289652]">
+                      <Sparkles className="h-4 w-4 text-[#F2B830]" />
+                      <span>{t.caseUnderstood(response.analysis.languageName)}</span>
+                    </div>
+                    <span className="text-[11px] font-medium text-[#7D8C84]">
+                      {t.searchedLabel} {response.searchedDomains.join(', ')}
                     </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Sensitive Personal Case Notice */}
-            {response.analysis.isSensitivePersonalCase && (
-              <div
-                dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
-                className="flex items-start gap-3 rounded-2xl border border-[#F2B830]/50 bg-[#FFF8E6] p-4 text-[#7A5605] shadow-2xs sm:p-5"
-              >
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D49714]" />
-                <div className="space-y-1 text-xs sm:text-sm">
-                  <p className="font-bold">{t.sensitiveTitle}</p>
-                  <p className="leading-relaxed">
-                    {response.analysis.sensitivityReason || t.sensitiveFallback}
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#3B4C43] sm:text-sm">
+                    {response.analysis.topicSummary}
                   </p>
-                </div>
-              </div>
-            )}
 
-            {/* No Match Found */}
-            {response.noMatch ? (
-              <div className="rounded-2xl border border-[#EDE3CE] bg-white p-6 text-center shadow-warm sm:rounded-3xl sm:p-8">
-                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF4E6] text-[#9A6D08]">
-                  <Info className="h-5 w-5" />
+                  {response.analysis.searchQueries.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5" dir="ltr">
+                      <span className="text-[11px] font-semibold text-[#7D8C84]">
+                        {t.queriesUsed}
+                      </span>
+                      {response.analysis.searchQueries.map((q) => (
+                        <span
+                          key={q}
+                          className="rounded-lg bg-[#FAF4E6] px-2 py-0.5 text-[11px] font-medium text-[#5A4F38]"
+                        >
+                          {q}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <h2 className="text-base font-bold text-[#1F2D27] sm:text-lg">
-                  {t.noMatchTitle}
-                </h2>
-                <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#5C6B63] sm:text-sm">
-                  {t.noMatchDesc}
-                </p>
 
-                {response.analysis.suggestedKeywords.length > 0 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    {response.analysis.suggestedKeywords.map((kw) => (
-                      <button
-                        key={kw}
-                        type="button"
-                        onClick={() => handleKeywordRetry(kw)}
-                        className="rounded-full border border-[#289652]/25 bg-[#289652]/10 px-3.5 py-1.5 text-xs font-semibold text-[#1F7A42] transition hover:bg-[#289652] hover:text-white"
-                      >
-                        {t.tryKeyword(kw)}
-                      </button>
-                    ))}
+                {/* Sensitive Personal Case Notice */}
+                {response.analysis.isSensitivePersonalCase && (
+                  <div
+                    dir={response.analysis.isRtl ? 'rtl' : 'ltr'}
+                    className="flex items-start gap-3 rounded-2xl border border-[#F2B830]/50 bg-[#FFF8E6] p-4 text-[#7A5605] shadow-2xs sm:p-5"
+                  >
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#D49714]" />
+                    <div className="space-y-1 text-xs sm:text-sm">
+                      <p className="font-bold">{t.sensitiveTitle}</p>
+                      <p className="leading-relaxed">
+                        {response.analysis.sensitivityReason || t.sensitiveFallback}
+                      </p>
+                    </div>
                   </div>
                 )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <h2 className="text-sm font-bold text-[#1F2D27] sm:text-base">
-                  {t.resultsHeading(response.results.length)}
-                </h2>
-                {response.results.map((match, idx) => (
-                  <FatwaCard
-                    key={match.url}
-                    match={match}
-                    index={idx}
-                    uiLang={uiLang}
-                    userIsRtl={response.analysis.isRtl}
-                    userLangName={response.analysis.languageName}
-                  />
-                ))}
 
-                {/* Little Disclaimer Message After Fatwa Results */}
-                <div className="flex items-start gap-2.5 rounded-xl border border-[#F2B830]/35 bg-[#FFF9EB] px-4 py-3 text-xs leading-relaxed text-[#7A5605]">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D49714]" />
-                  <p>
-                    <strong className="font-semibold">{t.littleDisclaimerTitle}</strong>{' '}
-                    {t.littleDisclaimerText}
-                  </p>
-                </div>
-              </div>
-            )}
+                {/* No Match Found */}
+                {response.noMatch ? (
+                  <div className="rounded-2xl border border-[#EDE3CE] bg-white p-6 text-center shadow-warm sm:rounded-3xl sm:p-8">
+                    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FAF4E6] text-[#9A6D08]">
+                      <Info className="h-5 w-5" />
+                    </div>
+                    <h2 className="text-base font-bold text-[#1F2D27] sm:text-lg">
+                      {t.noMatchTitle}
+                    </h2>
+                    <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#5C6B63] sm:text-sm">
+                      {t.noMatchDesc}
+                    </p>
+
+                    {response.analysis.suggestedKeywords.length > 0 && (
+                      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                        {response.analysis.suggestedKeywords.map((kw) => (
+                          <button
+                            key={kw}
+                            type="button"
+                            onClick={() => handleKeywordRetry(kw)}
+                            className="rounded-full border border-[#289652]/25 bg-[#289652]/10 px-3.5 py-1.5 text-xs font-semibold text-[#1F7A42] transition hover:bg-[#289652] hover:text-white"
+                          >
+                            {t.tryKeyword(kw)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <h2 className="text-sm font-bold text-[#1F2D27] sm:text-base">
+                      {t.resultsHeading(response.results.length)}
+                    </h2>
+                    {response.results.map((match, idx) => (
+                      <FatwaCard
+                        key={match.url}
+                        match={match}
+                        index={idx}
+                        uiLang={uiLang}
+                        userIsRtl={response.analysis.isRtl}
+                        userLangName={response.analysis.languageName}
+                      />
+                    ))}
+
+                    {/* Little Disclaimer Message After Fatwa Results */}
+                    <div className="flex items-start gap-2.5 rounded-xl border border-[#F2B830]/35 bg-[#FFF9EB] px-4 py-3 text-xs leading-relaxed text-[#7A5605]">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D49714]" />
+                      <p>
+                        <strong className="font-semibold">{t.littleDisclaimerTitle}</strong>{' '}
+                        {t.littleDisclaimerText}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </section>
